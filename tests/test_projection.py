@@ -2,7 +2,7 @@ import numpy as np
 import cv2
 from src.geometry.scene import CArmGeometry, Device, place_device, rot_x, rot_y, rot_z
 from src.projection.projection import (
-    intrinsic_matrix, extrinsics, projection_matrix, project_points)
+    intrinsic_matrix, extrinsics, projection_matrix, project_points, perturbed_projection_matrix)
 
 
 def test_isocenter_hits_image_center_for_any_angle():
@@ -49,3 +49,17 @@ def test_one_view_cannot_tell_depth():
     P = projection_matrix(geo, 0.3)
     assert not np.allclose(X1, X2)
     assert np.allclose(project_points(P, X1), project_points(P, X2))
+
+def test_zero_perturbation_equals_nominal():
+    geo = CArmGeometry()
+    P0 = projection_matrix(geo, 0.4, 0.1)
+    P1 = perturbed_projection_matrix(geo, 0.4, 0.1)
+    assert np.allclose(P0, P1)
+
+
+def test_detector_shift_moves_isocenter_pixel():
+    geo = CArmGeometry()
+    K = intrinsic_matrix(geo)
+    P = perturbed_projection_matrix(geo, 0.4, du=7.0, dv=-3.0)
+    uv = project_points(P, np.zeros((1, 3)))
+    assert np.allclose(uv[0], K[:2, 2] + [7.0, -3.0])

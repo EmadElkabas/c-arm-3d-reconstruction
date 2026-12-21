@@ -1,4 +1,5 @@
 import numpy as np
+from dataclasses import replace
 from src.geometry.scene import CArmGeometry
 
 
@@ -35,3 +36,20 @@ def project_points(P: np.ndarray, X_W: np.ndarray) -> np.ndarray:
     if np.any(x[:, 2] <= 0):
         raise ValueError("A point is behind the X-ray source.")
     return x[:, :2] / x[:, 2:3]                       
+
+def perturbed_projection_matrix(geo: CArmGeometry, alpha: float, beta: float = 0.0,
+                                d_alpha: float = 0.0, d_beta: float = 0.0,
+                                d_sid: float = 0.0, d_sod: float = 0.0,
+                                du: float = 0.0, dv: float = 0.0) -> np.ndarray:
+    """Projection matrix of the TRUE (perturbed) geometry.
+
+    d_alpha, d_beta [rad]: gantry angle errors
+    d_sid, d_sod [mm]:     distance errors
+    du, dv [px]:           detector shift in its own plane
+    """
+    g = replace(geo, sid=geo.sid + d_sid, sod=geo.sod + d_sod)
+    K = intrinsic_matrix(g)
+    K[0, 2] += du
+    K[1, 2] += dv
+    R, t = extrinsics(g, alpha + d_alpha, beta + d_beta)
+    return K @ np.hstack([R, t[:, None]])
