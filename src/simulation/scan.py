@@ -39,3 +39,12 @@ def simulate_scan(X_W, geo: CArmGeometry, alphas, shifts, motion=None,
             raise ValueError("Pass a seeded rng when sigma > 0.")
         uv = uv + rng.normal(0.0, sigma, uv.shape)
     return uv
+def random_pins(n_pins: int, spread_mm: float, rng) -> np.ndarray:
+    """Random pins around a fixed centre; spread = RMS distance to it [mm]."""
+    center = np.array([-13.0, 38.0, 22.0])
+    if n_pins == 1:
+        return center[None, :]
+    X = rng.normal(size=(n_pins, 3))
+    X -= X.mean(axis=0)
+    X *= spread_mm / np.sqrt((X ** 2).sum(axis=1).mean())
+    return center + X

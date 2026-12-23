@@ -30,3 +30,10 @@ def test_1mm_breathing_at_isocenter_matches_hand_calculation():
     moved = simulate_scan(origin, GEO, ALPHAS, np.zeros((3, 2)), motion=np.ones(3))
     expected = GEO.sid / GEO.pixel_spacing / GEO.sod      # 5.56 px
     assert np.allclose((moved - ideal)[:, 0], [0.0, expected])
+
+def test_random_pins_have_requested_spread():
+    from src.simulation.scan import random_pins
+    X = random_pins(6, 10.0, np.random.default_rng(0))
+    d2 = ((X - X.mean(axis=0)) ** 2).sum(axis=1)
+    assert X.shape == (6, 3)
+    assert np.isclose(np.sqrt(d2.mean()), 10.0)
